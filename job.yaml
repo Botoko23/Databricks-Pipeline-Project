@@ -1,0 +1,73 @@
+resources:
+  jobs:
+    Test_Job:
+      name: Test Job
+      tasks:
+        - task_key: Count_Customers_Files
+          spark_python_task:
+            python_file: /Workspace/Users/dhai01229@gmail.com/Project/process_code/get_file_count.py
+            parameters:
+              - --folder
+              - customers
+          environment_key: Default
+        - task_key: Check_Customers_Files_Count
+          depends_on:
+            - task_key: Count_Customers_Files
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.Count_Customers_Files.values.file_count}}"
+            right: "1"
+        - task_key: Count_Products_Files
+          spark_python_task:
+            python_file: /Workspace/Users/dhai01229@gmail.com/Project/process_code/get_file_count.py
+            parameters:
+              - --folder
+              - products
+          environment_key: Default
+        - task_key: Check_Products_Files_Count
+          depends_on:
+            - task_key: Count_Products_Files
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.Count_Products_Files.values.file_count}}"
+            right: "1"
+        - task_key: Customers_Notebook
+          depends_on:
+            - task_key: Check_Customers_Files_Count
+              outcome: "true"
+            - task_key: Check_Products_Files_Count
+              outcome: "true"
+          notebook_task:
+            notebook_path: /Workspace/Users/dhai01229@gmail.com/Project/process_code/customers
+            base_parameters:
+              load_type: incremental
+            source: WORKSPACE
+        - task_key: Orders_Notebook
+          depends_on:
+            - task_key: Check_Customers_Files_Count
+              outcome: "true"
+            - task_key: Check_Products_Files_Count
+              outcome: "true"
+          notebook_task:
+            notebook_path: /Workspace/Users/dhai01229@gmail.com/Project/process_code/orders
+            base_parameters:
+              load_type: incremental
+            source: WORKSPACE
+        - task_key: Products_Notebook
+          depends_on:
+            - task_key: Check_Customers_Files_Count
+              outcome: "true"
+            - task_key: Check_Products_Files_Count
+              outcome: "true"
+          notebook_task:
+            notebook_path: /Workspace/Users/dhai01229@gmail.com/Project/process_code/products
+            base_parameters:
+              load_type: incremental
+            source: WORKSPACE
+      queue:
+        enabled: true
+      environments:
+        - environment_key: Default
+          spec:
+            environment_version: "5"
+      performance_target: PERFORMANCE_OPTIMIZED
